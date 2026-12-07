@@ -1,3 +1,3 @@
-# Website HRIS Sederhana
+# Kalkulator Web Sederhana
 
-Repositori proyek Website HRIS Sederhana (Data Karyawan, Absensi Harian, Pengajuan Cuti).
+Proyek uji tipis Kalkulator Web Sederhana untuk Prosite Executor.
