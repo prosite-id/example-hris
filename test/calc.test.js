@@ -23,6 +23,22 @@ test('operator dan operand tidak valid', () => {
   assert.throws(() => calculate('x', '+', 2), /angka/);
 });
 
+test('operand longgar ditolak', () => {
+  for (const bad of [null, '', ' ', true, [], '0x10', undefined, NaN, Infinity, {}]) {
+    assert.throws(() => calculate(bad, '+', 1), /angka/, String(bad));
+    assert.throws(() => calculate(1, '+', bad), /angka/, String(bad));
+  }
+});
+
+test('string desimal ketat diterima', () => {
+  assert.equal(calculate('-2.5', '+', '.5'), -2);
+  assert.equal(calculate('1e+21', '/', '1e+20'), 10);
+});
+
+test('hasil tak hingga ditolak', () => {
+  assert.throws(() => calculate(1e308, '*', 10), /jangkauan/);
+});
+
 async function withServer(fn) {
   const server = createServer();
   await new Promise((r) => server.listen(0, r));
@@ -50,10 +66,28 @@ test('API /api/calculate sukses dan error', async () => {
   });
 });
 
+test('API menolak body tidak sah', async () => {
+  await withServer(async (base) => {
+    const raw = (body, type = 'application/json') => fetch(`${base}/api/calculate`, {
+      method: 'POST', headers: { 'Content-Type': type }, body,
+    });
+    assert.equal((await raw('null')).status, 400);
+    assert.equal((await raw('[1]')).status, 400);
+    assert.equal((await raw('{bad')).status, 400);
+    assert.equal((await raw('{"a":null,"op":"+","b":1}')).status, 400);
+    assert.equal((await raw('{"a":1,"op":"*","b":1e308}', 'text/plain')).status, 415);
+    const inf = await raw('{"a":1e308,"op":"*","b":10}');
+    assert.equal(inf.status, 400);
+    const big = await raw(JSON.stringify({ a: 1, op: '+', b: 'x'.repeat(2048) }));
+    assert.equal(big.status, 413);
+  });
+});
+
 test('halaman utama disajikan', async () => {
   await withServer(async (base) => {
     const res = await fetch(`${base}/`);
     assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     assert.match(await res.text(), /Clear/);
   });
 });

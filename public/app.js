@@ -11,19 +11,25 @@ function reset() {
 }
 
 async function compute() {
-  const res = await fetch('/api/calculate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ a, op, b: display.value }),
-  });
-  const data = await res.json();
-  if (!res.ok) {
+  try {
+    const res = await fetch('/api/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ a, op, b: display.value }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      reset();
+      display.value = data.error || 'Terjadi kesalahan';
+      return false;
+    }
+    display.value = String(data.result);
+    return true;
+  } catch {
     reset();
-    display.value = data.error;
+    display.value = 'Gagal menghubungi server';
     return false;
   }
-  display.value = String(data.result);
-  return true;
 }
 
 document.querySelectorAll('[data-d]').forEach((btn) => btn.addEventListener('click', () => {

@@ -8,24 +8,52 @@ const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript' };
 
 function send(res, status, body, type = 'application/json') {
-  res.writeHead(status, { 'Content-Type': type });
+  res.writeHead(status, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff' });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+
+const MAX_BODY = 1024;
+
+function handleCalculate(req, res) {
+  if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) {
+    return send(res, 415, { error: 'Content-Type harus application/json' });
+  }
+  let data = '';
+  let size = 0;
+  let tooLarge = false;
+  req.setEncoding('utf8');
+  req.on('error', () => {});
+  req.on('data', (chunk) => {
+    if (tooLarge) return;
+    size += Buffer.byteLength(chunk);
+    if (size > MAX_BODY) {
+      tooLarge = true;
+      res.setHeader('Connection', 'close');
+      send(res, 413, { error: 'Body terlalu besar' });
+      res.on('finish', () => req.destroy());
+      return;
+    }
+    data += chunk;
+  });
+  req.on('end', () => {
+    if (tooLarge) return;
+    try {
+      const body = JSON.parse(data);
+      if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+        throw new Error('Body harus berupa objek JSON');
+      }
+      send(res, 200, { result: calculate(body.a, body.op, body.b) });
+    } catch (e) {
+      const msg = e instanceof SyntaxError ? 'JSON tidak valid' : e.message;
+      send(res, 400, { error: msg });
+    }
+  });
 }
 
 export function createServer() {
   return http.createServer((req, res) => {
     if (req.method === 'POST' && req.url === '/api/calculate') {
-      let data = '';
-      req.on('data', (c) => { data += c; });
-      req.on('end', () => {
-        try {
-          const { a, op, b } = JSON.parse(data);
-          send(res, 200, { result: calculate(a, op, b) });
-        } catch (e) {
-          send(res, 400, { error: e.message });
-        }
-      });
-      return;
+      return handleCalculate(req, res);
     }
     if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed' });
     const urlPath = req.url.split('?')[0];
