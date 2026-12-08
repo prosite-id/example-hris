@@ -1,0 +1,5 @@
+body { font-family: sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+main { display: flex; flex-wrap: wrap; gap: .5rem; max-width: 24rem; }
+input { width: 7rem; }
+#out { flex-basis: 100%; font-size: 1.25rem; }
+#out.error { color: #b00020; }
