@@ -12,12 +12,20 @@ function clear() {
 
 async function evaluate() {
   if (state.op === null || state.input === '') return;
-  const res = await fetch('/api/calculate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ a: state.a, op: state.op, b: state.input }),
-  });
-  const data = await res.json();
+  let res;
+  let data;
+  try {
+    res = await fetch('/api/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ a: state.a, op: state.op, b: state.input }),
+    });
+    data = await res.json();
+  } catch {
+    clear();
+    show('Kesalahan jaringan');
+    return;
+  }
   if (!res.ok) {
     clear();
     show(data.error);
@@ -27,7 +35,7 @@ async function evaluate() {
   show(state.input);
 }
 
-export async function press(key) {
+async function handle(key) {
   if (/^\d$/.test(key)) {
     state.input = state.fresh ? key : state.input + key;
     state.fresh = false;
@@ -52,6 +60,13 @@ export async function press(key) {
     state.input = state.input.slice(0, -1);
     show(state.input || '0');
   }
+}
+
+// Penekanan tombol diproses berurutan agar input saat fetch berjalan tidak tertimpa.
+let queue = Promise.resolve();
+export function press(key) {
+  queue = queue.then(() => handle(key)).catch(() => {});
+  return queue;
 }
 
 document.querySelectorAll('button[data-key]').forEach((btn) => {

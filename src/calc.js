@@ -1,20 +1,33 @@
+function toOperand(v) {
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string' && v.trim() !== '') return Number(v);
+  return NaN;
+}
+
 export function calculate(a, op, b) {
-  const x = Number(a);
-  const y = Number(b);
+  const x = toOperand(a);
+  const y = toOperand(b);
   if (!Number.isFinite(x) || !Number.isFinite(y)) {
     throw new Error('Operand harus berupa angka');
   }
+  let result;
   switch (op) {
     case '+':
-      return x + y;
+      result = x + y;
+      break;
     case '-':
-      return x - y;
+      result = x - y;
+      break;
     case '*':
-      return x * y;
+      result = x * y;
+      break;
     case '/':
       if (y === 0) throw new Error('Pembagian dengan nol');
-      return x / y;
+      result = x / y;
+      break;
     default:
       throw new Error('Operator tidak dikenal');
   }
+  if (!Number.isFinite(result)) throw new Error('Hasil di luar batas angka');
+  return result;
 }

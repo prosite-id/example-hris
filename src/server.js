@@ -12,8 +12,16 @@ function send(res, status, body, type = 'application/json') {
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
+function resolvePublicFile(url) {
+  const pathname = url.split('?')[0];
+  const name = pathname === '/' ? 'index.html' : decodeURIComponent(pathname);
+  if (name.includes('\0')) return null;
+  const file = path.join(publicDir, name);
+  return file.startsWith(publicDir + path.sep) ? file : null;
+}
+
 export const server = http.createServer((req, res) => {
-  if (req.method === 'POST' && req.url === '/api/calculate') {
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/calculate') {
     let raw = '';
     req.on('data', (c) => {
       raw += c;
@@ -30,9 +38,13 @@ export const server = http.createServer((req, res) => {
     return;
   }
   if (req.method !== 'GET') return send(res, 405, { error: 'Method tidak diizinkan' });
-  const name = req.url === '/' ? 'index.html' : decodeURIComponent(req.url.split('?')[0]);
-  const file = path.join(publicDir, name);
-  if (!file.startsWith(publicDir + path.sep)) return send(res, 403, { error: 'Dilarang' });
+  let file;
+  try {
+    file = resolvePublicFile(req.url);
+  } catch {
+    return send(res, 400, { error: 'URL tidak valid' });
+  }
+  if (!file) return send(res, 403, { error: 'Dilarang' });
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, { error: 'Tidak ditemukan' });
     send(res, 200, data, types[path.extname(file)] || 'application/octet-stream');
