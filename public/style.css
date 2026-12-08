@@ -1,0 +1,6 @@
+body { font-family: sans-serif; display: flex; justify-content: center; padding-top: 3rem; background: #f3f4f6; }
+.calc { width: 280px; background: #fff; padding: 1rem; border-radius: 8px; box-shadow: 0 2px 8px #0003; }
+#display { width: 100%; box-sizing: border-box; font-size: 1.6rem; text-align: right; padding: .5rem; margin-bottom: .75rem; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+button { font-size: 1.2rem; padding: .7rem 0; cursor: pointer; }
+.wide { grid-column: 1 / -1; }

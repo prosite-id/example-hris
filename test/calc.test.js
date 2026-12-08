@@ -1,0 +1,17 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { calculate } from '../src/calc.js';
+
+test('tambah', () => assert.equal(calculate('add', 2, 3), 5));
+test('kurang', () => assert.equal(calculate('subtract', 5, 3), 2));
+test('kali', () => assert.equal(calculate('multiply', 4, 3), 12));
+test('bagi', () => assert.equal(calculate('divide', 6, 3), 2));
+test('bagi nol menghasilkan error', () => {
+  assert.throws(() => calculate('divide', 1, 0), /nol/);
+});
+test('operasi tidak dikenal', () => {
+  assert.throws(() => calculate('pow', 1, 2), /tidak dikenal/);
+});
+test('operand bukan angka', () => {
+  assert.throws(() => calculate('add', 'x', 1), /angka/);
+});
