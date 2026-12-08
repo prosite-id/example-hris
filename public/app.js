@@ -2,6 +2,7 @@ const display = document.getElementById('display');
 let current = '';
 let first = null;
 let op = null;
+let justCalculated = false;
 
 function show(text) {
   display.value = text;
@@ -9,20 +10,26 @@ function show(text) {
 
 async function equals() {
   if (op === null || current === '') return;
-  const res = await fetch('/api/calculate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ op, a: first, b: current }),
-  });
-  const data = await res.json();
+  const payload = { op, a: first, b: current };
   first = null;
   op = null;
-  if (!res.ok) {
+  try {
+    const res = await fetch('/api/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    current = String(data.result);
+    justCalculated = true;
+  } catch (err) {
     current = '';
-    show(data.error);
+    show(err instanceof SyntaxError || err instanceof TypeError || !err.message
+      ? 'Terjadi kesalahan'
+      : err.message);
     return;
   }
-  current = String(data.result);
   show(current);
 }
 
@@ -30,10 +37,17 @@ document.querySelector('.keys').addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
   if (btn.hasAttribute('data-num')) {
-    current += btn.textContent;
+    const key = btn.textContent;
+    if (justCalculated) {
+      current = '';
+      justCalculated = false;
+    }
+    if (key === '.' && current.includes('.')) return;
+    current += key;
     show(current);
   } else if (btn.dataset.op) {
     if (current === '') return;
+    justCalculated = false;
     first = current;
     op = btn.dataset.op;
     current = '';
@@ -43,6 +57,7 @@ document.querySelector('.keys').addEventListener('click', (e) => {
     current = '';
     first = null;
     op = null;
+    justCalculated = false;
     show('0');
   }
 });

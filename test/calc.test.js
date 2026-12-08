@@ -15,3 +15,9 @@ test('operasi tidak dikenal melempar error', () => {
 test('operand non-angka melempar error', () => {
   assert.throws(() => calculate('add', 'x', 1), /angka/);
 });
+test('operand kosong, null, dan boolean ditolak', () => {
+  for (const bad of ['', '  ', null, true, undefined]) {
+    assert.throws(() => calculate('add', bad, 1), /angka/);
+  }
+});
+test('string numerik diterima', () => assert.equal(calculate('add', '1.5', '2'), 3.5));
