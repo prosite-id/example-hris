@@ -2,7 +2,7 @@ import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { calculate } from './calc.js';
+import { calculate, CalcError } from './calc.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const types = {
@@ -20,16 +20,25 @@ export function createServer() {
   return http.createServer((req, res) => {
     if (req.method === 'POST' && req.url === '/api/calculate') {
       let raw = '';
+      let tooLarge = false;
       req.on('data', (c) => {
+        if (tooLarge) return;
         raw += c;
-        if (raw.length > 1e5) req.destroy();
+        if (raw.length > 1e5) {
+          tooLarge = true;
+          raw = '';
+          res.setHeader('Connection', 'close');
+          sendJson(res, 413, { error: 'Permintaan terlalu besar' });
+        }
       });
       req.on('end', () => {
+        if (tooLarge) return;
         try {
           const { op, a, b } = JSON.parse(raw);
           sendJson(res, 200, { result: calculate(op, a, b) });
         } catch (e) {
-          sendJson(res, 400, { error: e.message });
+          const msg = e instanceof CalcError ? e.message : 'Permintaan tidak valid';
+          sendJson(res, 400, { error: msg });
         }
       });
       return;

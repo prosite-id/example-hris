@@ -17,7 +17,7 @@ function reset() {
 }
 
 async function compute() {
-  if (op === null) return;
+  if (op === null) return true;
   busy = true;
   try {
     const res = await fetch('/api/calculate', {
@@ -31,9 +31,11 @@ async function compute() {
     first = null;
     op = null;
     fresh = true;
+    return true;
   } catch (e) {
     reset();
     display.textContent = e.message;
+    return false;
   } finally {
     busy = false;
   }
@@ -46,7 +48,7 @@ async function press(key) {
   if (key === 'C') return reset();
   if (key === '=') return compute();
   if ('+-*/'.includes(key)) {
-    if (op !== null && !fresh) await compute();
+    if (op !== null && !fresh && !(await compute())) return;
     first = current;
     op = key;
     fresh = true;

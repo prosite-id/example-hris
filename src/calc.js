@@ -1,3 +1,5 @@
+export class CalcError extends Error {}
+
 export function calculate(op, a, b) {
   const x = toNumber(a);
   const y = toNumber(b);
@@ -13,13 +15,13 @@ export function calculate(op, a, b) {
       result = x * y;
       break;
     case '/':
-      if (y === 0) throw new Error('Pembagian dengan nol tidak diperbolehkan');
+      if (y === 0) throw new CalcError('Pembagian dengan nol tidak diperbolehkan');
       result = x / y;
       break;
     default:
-      throw new Error('Operasi tidak dikenal');
+      throw new CalcError('Operasi tidak dikenal');
   }
-  if (!Number.isFinite(result)) throw new Error('Hasil di luar jangkauan');
+  if (!Number.isFinite(result)) throw new CalcError('Hasil di luar jangkauan');
   return result;
 }
 
@@ -27,6 +29,6 @@ function toNumber(value) {
   const ok =
     typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
   const n = ok ? Number(value) : NaN;
-  if (!Number.isFinite(n)) throw new Error('Operand harus berupa angka');
+  if (!Number.isFinite(n)) throw new CalcError('Operand harus berupa angka');
   return n;
 }
