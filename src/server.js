@@ -2,7 +2,7 @@ import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { calculate } from './calc.js';
+import { calculate, ValidationError } from './calc.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript' };
@@ -16,16 +16,34 @@ export function createServer() {
   return http.createServer((req, res) => {
     if (req.method === 'POST' && req.url === '/api/calculate') {
       let data = '';
+      let tooLarge = false;
+      req.setEncoding('utf8');
       req.on('data', (c) => {
+        if (tooLarge) return;
         data += c;
-        if (data.length > 1e4) req.destroy();
+        if (data.length > 1e4) {
+          tooLarge = true;
+          data = '';
+          res.setHeader('Connection', 'close');
+          send(res, 413, { error: 'Body terlalu besar' });
+        }
       });
       req.on('end', () => {
+        if (tooLarge) return;
+        let body;
         try {
-          const { op, a, b } = JSON.parse(data || '{}');
-          send(res, 200, { result: calculate(op, a, b) });
+          body = JSON.parse(data || '{}');
+        } catch {
+          return send(res, 400, { error: 'Body bukan JSON yang valid' });
+        }
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+          return send(res, 400, { error: 'Body harus berupa objek JSON' });
+        }
+        try {
+          send(res, 200, { result: calculate(body.op, body.a, body.b) });
         } catch (e) {
-          send(res, 400, { error: e.message });
+          if (e instanceof ValidationError) return send(res, 400, { error: e.message });
+          send(res, 500, { error: 'Terjadi kesalahan pada server' });
         }
       });
       return;
