@@ -1,0 +1,7 @@
+body { font-family: sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+.calc { width: 260px; }
+#display { background: #222; color: #fff; text-align: right; padding: 16px; font-size: 1.8rem; border-radius: 6px; overflow: hidden; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.keys button { padding: 14px 0; font-size: 1.1rem; }
+.eq { grid-row: span 2; }
+.zero { grid-column: span 2; }
