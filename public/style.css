@@ -1,0 +1,29 @@
+body {
+  font-family: sans-serif;
+  display: flex;
+  justify-content: center;
+  padding-top: 3rem;
+}
+.calc {
+  width: 260px;
+}
+#display {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 1.5rem;
+  text-align: right;
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+.keys button {
+  font-size: 1.1rem;
+  padding: 0.8rem 0;
+}
+.keys .wide {
+  grid-column: span 2;
+}
