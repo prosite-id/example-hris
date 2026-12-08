@@ -1,56 +1,70 @@
 const display = document.getElementById('display');
+let current = '0';
 let first = null;
-let operation = null;
-let current = '';
+let op = null;
+let fresh = true;
 
 function show(text) {
-  display.value = text;
+  current = String(text);
+  display.textContent = current;
 }
 
 function reset() {
   first = null;
-  operation = null;
-  current = '';
+  op = null;
+  fresh = true;
   show('0');
 }
 
-async function evaluate() {
-  if (operation === null || current === '') return;
-  const res = await fetch('/api/calculate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ operation, a: first, b: current }),
-  });
-  const data = await res.json();
-  if (!res.ok) {
+async function compute() {
+  if (op === null) return true;
+  busy = true;
+  try {
+    const res = await fetch('/api/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op, a: first, b: current }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    show(data.result);
+    first = null;
+    op = null;
+    fresh = true;
+    return true;
+  } catch (e) {
     reset();
-    show(data.error);
-    return;
+    display.textContent = e.message;
+    return false;
+  } finally {
+    busy = false;
   }
-  first = null;
-  operation = null;
-  current = String(data.result);
-  show(current);
 }
 
-document.querySelectorAll('[data-key]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const key = btn.dataset.key;
-    if (key === '.' && current.includes('.')) return;
-    current += key;
-    show(current);
-  });
-});
+let busy = false;
 
-document.querySelectorAll('[data-op]').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    if (current === '') return;
-    await evaluate();
+async function press(key) {
+  if (busy && key !== 'C') return;
+  if (key === 'C') return reset();
+  if (key === '=') return compute();
+  if ('+-*/'.includes(key)) {
+    if (op !== null && !fresh && !(await compute())) return;
     first = current;
-    current = '';
-    operation = btn.dataset.op;
-  });
-});
+    op = key;
+    fresh = true;
+    return;
+  }
+  if (key === '.') {
+    if (fresh) show('0.');
+    else if (!current.includes('.')) show(current + '.');
+    fresh = false;
+    return;
+  }
+  show(fresh || current === '0' ? key : current + key);
+  fresh = false;
+}
 
-document.getElementById('equals').addEventListener('click', evaluate);
-document.getElementById('clear').addEventListener('click', reset);
+document.querySelector('.keys').addEventListener('click', (e) => {
+  const key = e.target.dataset && e.target.dataset.key;
+  if (key) press(key);
+});

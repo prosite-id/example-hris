@@ -1,6 +1,9 @@
-body { font-family: sans-serif; display: flex; justify-content: center; padding-top: 3rem; }
-.calc { width: 260px; }
-#display { width: 100%; box-sizing: border-box; font-size: 1.6rem; text-align: right; padding: .5rem; margin-bottom: .5rem; }
-.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
-.keys button { font-size: 1.2rem; padding: .7rem 0; }
-.keys .wide { grid-column: span 4; }
+body { font-family: sans-serif; display: flex; justify-content: center; padding: 2rem; background: #f0f0f0; }
+.calc { width: 260px; background: #222; padding: 12px; border-radius: 8px; }
+.display { background: #fff; text-align: right; font-size: 1.8rem; padding: 12px; margin-bottom: 12px; border-radius: 4px; overflow-x: auto; min-height: 2.2rem; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+button { font-size: 1.2rem; padding: 14px 0; border: 0; border-radius: 4px; background: #ddd; cursor: pointer; }
+button:hover { background: #ccc; }
+.op { background: #f90; }
+.eq { background: #3a3; color: #fff; grid-row: span 2; }
+.clear { background: #d33; color: #fff; }
