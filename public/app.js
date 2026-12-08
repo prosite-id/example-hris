@@ -18,6 +18,7 @@ function reset() {
 
 async function compute() {
   if (op === null) return;
+  busy = true;
   try {
     const res = await fetch('/api/calculate', {
       method: 'POST',
@@ -33,10 +34,15 @@ async function compute() {
   } catch (e) {
     reset();
     display.textContent = e.message;
+  } finally {
+    busy = false;
   }
 }
 
+let busy = false;
+
 async function press(key) {
+  if (busy && key !== 'C') return;
   if (key === 'C') return reset();
   if (key === '=') return compute();
   if ('+-*/'.includes(key)) {
